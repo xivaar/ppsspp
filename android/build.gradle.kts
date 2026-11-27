@@ -95,6 +95,14 @@ android {
 		create("optimized") {
 			storeFile = file("debug.keystore")
 		}
+		// Pegazik: wspólne APK z emulatorem w WebView, podpisane kluczem Pegazika
+		create("pegazik") {
+			val dir = (project.findProperty("PEGAZIK_DIR") as String?) ?: "/home/claude/pegazik"
+			storeFile = file("$dir/keystore/pegazik.jks")
+			storePassword = "pegazik123"
+			keyAlias = "pegazik"
+			keyPassword = "pegazik123"
+		}
 		if (project.hasProperty("RELEASE_STORE_FILE")) {
 			create("release") {
 				storeFile = file(project.property("RELEASE_STORE_FILE") as String)
@@ -189,6 +197,13 @@ android {
 		create("legacy") {
 			res.directories.add("legacy/res")
 		}
+		create("pegazik") {
+			val dir = (project.findProperty("PEGAZIK_DIR") as String?) ?: "/home/claude/pegazik"
+			manifest.srcFile("$dir/app/AndroidManifest-psp.xml")
+			res.directories.add("$dir/app/res")
+			java.directories.add("$dir/app/src")
+			assets.directories.add("$dir/app/assets")
+		}
 	}
 	productFlavors {
 		create("normal") {
@@ -210,6 +225,29 @@ android {
 			ndk {
 				abiFilters.addAll(listOf("arm64-v8a"))
 				// debugSymbolLevel = "FULL"  // These don't actually help much in the Google Play crash report. We do still have symbols locally.
+			}
+		}
+		create("pegazik") {
+			applicationId = "pl.pegazik.emu"
+			dimension = "variant"
+			minSdk = 24
+			targetSdk = 34  // jak dotąd w Pegaziku: bez wymuszonego rysowania pod paskami systemu (Android 15)
+			versionCode = ((project.findProperty("PEGAZIK_VERSION_CODE") as String?) ?: "80").toInt()
+			versionName = (project.findProperty("PEGAZIK_VERSION_NAME") as String?) ?: "8.0"
+			signingConfig = signingConfigs.getByName("pegazik")
+			externalNativeBuild {
+				cmake {
+					arguments.addAll(listOf(
+						"-DANDROID=true",
+						"-DANDROID_PLATFORM=android-21",
+						"-DANDROID_TOOLCHAIN=clang",
+						"-DANDROID_CPP_FEATURES=",
+						"-DANDROID_STL=c++_shared"
+					))
+				}
+			}
+			ndk {
+				abiFilters.addAll(listOf("arm64-v8a"))
 			}
 		}
 		create("gold") {
@@ -287,7 +325,8 @@ androidComponents {
 			"normalDebug", "normalOptimized", "normalRelease",
 			"goldDebug", "goldRelease",
 			"vrDebug", "vrOptimized", "vrRelease",
-			"legacyDebug", "legacyOptimized", "legacyRelease"
+			"legacyDebug", "legacyOptimized", "legacyRelease",
+			"pegazikRelease"
 		)
 		variantBuilder.enable = variantBuilder.name in enabledVariants
 	}
