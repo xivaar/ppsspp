@@ -356,6 +356,7 @@ static constexpr ConfigSetting generalSettings[] = {
 	ConfigSetting("CurrentDirectory", SETTING(g_Config, currentDirectory), "", CfgFlag::DEFAULT),
 	ConfigSetting("ShowDebuggerOnLoad", SETTING(g_Config, bShowDebuggerOnLoad), false, CfgFlag::DEFAULT),
 	ConfigSetting("ShowImDebugger", SETTING(g_Config, bShowImDebugger), false, CfgFlag::DONT_SAVE),
+	ConfigSetting("PegazikTouchLayout", SETTING(g_Config, iPegazikTouchLayout), 0, CfgFlag::DEFAULT),
 	ConfigSetting("CheckForNewVersion", SETTING(g_Config, bCheckForNewVersion), true, CfgFlag::DEFAULT)
 		.Label(I18NCat::SYSTEM, "VersionCheck", "Check for new versions of PPSSPP").OnChanged(&OnCheckForNewVersionChanged),
 #if PPSSPP_PLATFORM(WINDOWS) && PPSSPP_ARCH(X86)
@@ -1211,7 +1212,8 @@ static bool DefaultShowTouchControls() {
 	}
 }
 
-static constexpr float defaultControlScale = 1.15f;
+static constexpr float defaultControlScale = 1.45f;  // Pegazik: większe przyciski dotykowe (było 1.15)
+static constexpr float pegazikActionSpacing = 1.3f, pegazikDpadSpacing = 1.25f;
 static constexpr ConfigTouchPos defaultTouchPosShow = { -1.0f, -1.0f, defaultControlScale, true };
 static constexpr ConfigTouchPos defaultTouchPosHide = { -1.0f, -1.0f, defaultControlScale, false };
 
@@ -1224,9 +1226,9 @@ void TouchControlConfig::ResetLayout() {
 		pos->scale = defaultTouchPosShow.scale;
 	};
 	reset(&touchActionButtonCenter);
-	fActionButtonSpacing = 1.0f;
+	fActionButtonSpacing = pegazikActionSpacing;
 	reset(&touchDpad);
-	fDpadSpacing = 1.0f;
+	fDpadSpacing = pegazikDpadSpacing;
 	reset(&touchStartKey);
 	reset(&touchSelectKey);
 	reset(&touchHomeKey);
@@ -1297,12 +1299,12 @@ static constexpr ConfigSetting touchControlSettings[] = {
 	ConfigSetting("fcombo19X", "fcombo19Y", "comboKeyScale19", "ShowComboKey19", SETTING_IDX(g_Config.touchControlsLandscape, touchCustom, 19), defaultTouchPosHide, CfgFlag::PER_GAME),
 
 	// -1.0f means uninitialized, set in GamepadEmu::CreatePadLayout().
-	ConfigSetting("ActionButtonSpacing2", SETTING(g_Config.touchControlsLandscape, fActionButtonSpacing), 1.0f, CfgFlag::PER_GAME),
+	ConfigSetting("ActionButtonSpacing2", SETTING(g_Config.touchControlsLandscape, fActionButtonSpacing), pegazikActionSpacing, CfgFlag::PER_GAME),
 	ConfigSetting("ActionButtonCenterX", "ActionButtonCenterY", "ActionButtonScale", nullptr, SETTING(g_Config.touchControlsLandscape, touchActionButtonCenter), defaultTouchPosShow, CfgFlag::PER_GAME),
 	ConfigSetting("DPadX", "DPadY", "DPadScale", "ShowTouchDpad", SETTING(g_Config.touchControlsLandscape, touchDpad), defaultTouchPosShow, CfgFlag::PER_GAME),
 
 	// Note: these will be overwritten if DPadRadius is set.
-	ConfigSetting("DPadSpacing", SETTING(g_Config.touchControlsLandscape, fDpadSpacing), 1.0f, CfgFlag::PER_GAME),
+	ConfigSetting("DPadSpacing", SETTING(g_Config.touchControlsLandscape, fDpadSpacing), pegazikDpadSpacing, CfgFlag::PER_GAME),
 	ConfigSetting("StartKeyX", "StartKeyY", "StartKeyScale", "ShowTouchStart", SETTING(g_Config.touchControlsLandscape, touchStartKey), defaultTouchPosShow, CfgFlag::PER_GAME),
 	ConfigSetting("SelectKeyX", "SelectKeyY", "SelectKeyScale", "ShowTouchSelect", SETTING(g_Config.touchControlsLandscape, touchSelectKey), defaultTouchPosShow, CfgFlag::PER_GAME),
 	ConfigSetting("HomeKeyX", "HomeKeyY", "HomeKeyScale", "ShowTouchHome", SETTING(g_Config.touchControlsLandscape, touchHomeKey), defaultTouchPosHide, CfgFlag::PER_GAME),
@@ -1988,6 +1990,13 @@ void Config::Load(const char *iniFileName, const char *controllerIniFilename) {
 	_dbg_assert_(!IsGameSpecific());
 
 	PostLoadCleanup();
+
+	// Pegazik: jednorazowo większe przyciski dotykowe i odstępy między nimi (także przy istniejącym ppsspp.ini)
+	if (iPegazikTouchLayout < 1) {
+		touchControlsLandscape.ResetLayout();
+		touchControlsPortrait.ResetLayout();
+		iPegazikTouchLayout = 1;
+	}
 
 	INFO_LOG(Log::Config, "Config loaded: '%s' (%0.1f ms)", iniFilename_.c_str(), (time_now_d() - startTime) * 1000.0);
 }

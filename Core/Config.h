@@ -251,6 +251,7 @@ public:
 	// Run homebrew's Media Engine code (Core/MIPS/MeCore.h). Global for now, in developer settings.
 	bool bEmulateMediaEngine;
 	bool bCheckForNewVersion;
+	int iPegazikTouchLayout = 0;  // Pegazik: wersja układu przycisków dotykowych
 	bool bWow64WarningDismissed;
 	bool bForceLagSync;
 	bool bFuncReplacements;
