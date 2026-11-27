@@ -359,6 +359,7 @@ static constexpr ConfigSetting generalSettings[] = {
 	ConfigSetting("ShowImDebugger", SETTING(g_Config, bShowImDebugger), false, CfgFlag::DONT_SAVE),
 	ConfigSetting("PegazikTouchLayout", SETTING(g_Config, iPegazikTouchLayout), 0, CfgFlag::DEFAULT),
 	ConfigSetting("PegazikTouchScale", SETTING(g_Config, fPegazikTouchScale), 1.45f, CfgFlag::DEFAULT),
+	ConfigSetting("PegazikNet", SETTING(g_Config, iPegazikNet), 0, CfgFlag::DEFAULT),
 	ConfigSetting("CheckForNewVersion", SETTING(g_Config, bCheckForNewVersion), true, CfgFlag::DEFAULT)
 		.Label(I18NCat::SYSTEM, "VersionCheck", "Check for new versions of PPSSPP").OnChanged(&OnCheckForNewVersionChanged),
 #if PPSSPP_PLATFORM(WINDOWS) && PPSSPP_ARCH(X86)
@@ -2004,6 +2005,40 @@ void Config::Load(const char *iniFileName, const char *controllerIniFilename) {
 		if (File::Exists(touchFile) && File::ReadTextFileToString(touchFile, &txt)) {
 			const float v = (float)atof(txt.c_str());
 			if (v >= 0.8f && v <= 3.0f) wantScale = v;
+		}
+	}
+	// Pegazik: gra we dwóch (tryb ad hoc). Plik pegazik_net.txt zapisuje aplikacja przed startem gry:
+	// mode=host – ten telefon uruchamia wbudowany serwer, mode=join – łączy się z serwerem pod adresem server=.
+	// Pusty plik po grze we dwóch przywraca zwykłe ustawienia (sieć wyłączona, domyślny serwer).
+	{
+		std::string txt, mode, server, nick;
+		const Path netFile = internalDataDirectory / "pegazik_net.txt";
+		if (File::Exists(netFile)) File::ReadTextFileToString(netFile, &txt);
+		size_t pos = 0;
+		while (pos < txt.size()) {
+			size_t e = txt.find('\n', pos);
+			if (e == std::string::npos) e = txt.size();
+			const std::string line = txt.substr(pos, e - pos);
+			pos = e + 1;
+			const size_t eq = line.find('=');
+			if (eq == std::string::npos) continue;
+			const std::string k = line.substr(0, eq), v = line.substr(eq + 1);
+			if (k == "mode") mode = v; else if (k == "server") server = v; else if (k == "nick") nick = v;
+		}
+		if (mode == "host" || (mode == "join" && !server.empty())) {
+			INFO_LOG(Log::Config, "Pegazik: ad hoc %s, server '%s'", mode.c_str(), server.c_str());
+			bEnableWlan = true;
+			bEnableAdhocServer = mode == "host";
+			bAdhocUseUdp = false;  // wbudowany serwer działa tylko przez TCP
+			sProAdhocServer = mode == "host" ? "127.0.0.1" : server;
+			if (!nick.empty()) sNickName = nick;
+			iPegazikNet = 1;
+		} else if (iPegazikNet == 1) {
+			INFO_LOG(Log::Config, "Pegazik: ad hoc off, restoring network settings");
+			bEnableWlan = false;
+			bEnableAdhocServer = false;
+			sProAdhocServer = DefaultProAdhocServer();
+			iPegazikNet = 0;
 		}
 	}
 	if (iPegazikTouchLayout < 1 || fabsf(wantScale - fPegazikTouchScale) > 0.01f) {
