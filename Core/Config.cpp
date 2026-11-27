@@ -16,6 +16,7 @@
 // https://github.com/hrydgard/ppsspp and http://www.ppsspp.org/.
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <ctime>
@@ -357,6 +358,7 @@ static constexpr ConfigSetting generalSettings[] = {
 	ConfigSetting("ShowDebuggerOnLoad", SETTING(g_Config, bShowDebuggerOnLoad), false, CfgFlag::DEFAULT),
 	ConfigSetting("ShowImDebugger", SETTING(g_Config, bShowImDebugger), false, CfgFlag::DONT_SAVE),
 	ConfigSetting("PegazikTouchLayout", SETTING(g_Config, iPegazikTouchLayout), 0, CfgFlag::DEFAULT),
+	ConfigSetting("PegazikTouchScale", SETTING(g_Config, fPegazikTouchScale), 1.45f, CfgFlag::DEFAULT),
 	ConfigSetting("CheckForNewVersion", SETTING(g_Config, bCheckForNewVersion), true, CfgFlag::DEFAULT)
 		.Label(I18NCat::SYSTEM, "VersionCheck", "Check for new versions of PPSSPP").OnChanged(&OnCheckForNewVersionChanged),
 #if PPSSPP_PLATFORM(WINDOWS) && PPSSPP_ARCH(X86)
@@ -1223,12 +1225,14 @@ void TouchControlConfig::ResetLayout() {
 	auto reset = [](ConfigTouchPos *pos) {
 		pos->x = defaultTouchPosShow.x;
 		pos->y = defaultTouchPosShow.y;
-		pos->scale = defaultTouchPosShow.scale;
+		pos->scale = g_Config.fPegazikTouchScale > 0.0f ? g_Config.fPegazikTouchScale : defaultTouchPosShow.scale;
 	};
+	// Pegazik: odstępy rosną razem z przyciskami, żeby większe przyciski na siebie nie nachodziły
+	const float k = (g_Config.fPegazikTouchScale > 0.0f ? g_Config.fPegazikTouchScale : defaultControlScale) / defaultControlScale;
 	reset(&touchActionButtonCenter);
-	fActionButtonSpacing = pegazikActionSpacing;
+	fActionButtonSpacing = pegazikActionSpacing * k;
 	reset(&touchDpad);
-	fDpadSpacing = pegazikDpadSpacing;
+	fDpadSpacing = pegazikDpadSpacing * k;
 	reset(&touchStartKey);
 	reset(&touchSelectKey);
 	reset(&touchHomeKey);
@@ -1991,8 +1995,20 @@ void Config::Load(const char *iniFileName, const char *controllerIniFilename) {
 
 	PostLoadCleanup();
 
-	// Pegazik: jednorazowo większe przyciski dotykowe i odstępy między nimi (także przy istniejącym ppsspp.ini)
-	if (iPegazikTouchLayout < 1) {
+	// Pegazik: wielkość przycisków z ustawień Pegazika (plik pegazik_touch.txt zapisuje aplikacja przed startem gry).
+	// Przy zmianie – i jednorazowo przy starym ppsspp.ini – układ przycisków liczy się od nowa.
+	float wantScale = defaultControlScale;
+	{
+		std::string txt;
+		const Path touchFile = internalDataDirectory / "pegazik_touch.txt";
+		if (File::Exists(touchFile) && File::ReadTextFileToString(touchFile, &txt)) {
+			const float v = (float)atof(txt.c_str());
+			if (v >= 0.8f && v <= 3.0f) wantScale = v;
+		}
+	}
+	if (iPegazikTouchLayout < 1 || fabsf(wantScale - fPegazikTouchScale) > 0.01f) {
+		INFO_LOG(Log::Config, "Pegazik: touch control scale %.2f -> %.2f, resetting layout", fPegazikTouchScale, wantScale);
+		fPegazikTouchScale = wantScale;
 		touchControlsLandscape.ResetLayout();
 		touchControlsPortrait.ResetLayout();
 		iPegazikTouchLayout = 1;

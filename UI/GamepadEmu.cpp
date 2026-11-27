@@ -841,6 +841,10 @@ void PSPCustomStick::ProcessTouch(float x, float y, bool down) {
 	}
 }
 
+float PegazikTouchScale() {
+	return g_Config.fPegazikTouchScale > 0.0f ? g_Config.fPegazikTouchScale : 1.45f;
+}
+
 void InitPadLayout(TouchControlConfig *config, DeviceOrientation orientation, float xres, float yres, float globalScale) {
 	const float scale = globalScale;
 	const int halfW = xres / 2;

@@ -252,6 +252,7 @@ public:
 	bool bEmulateMediaEngine;
 	bool bCheckForNewVersion;
 	int iPegazikTouchLayout = 0;  // Pegazik: wersja układu przycisków dotykowych
+	float fPegazikTouchScale = 1.45f;  // Pegazik: wielkość przycisków (z pliku pegazik_touch.txt)
 	bool bWow64WarningDismissed;
 	bool bForceLagSync;
 	bool bFuncReplacements;

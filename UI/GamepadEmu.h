@@ -178,7 +178,9 @@ private:
 struct TouchControlConfig;
 
 // Initializes the layout from Config. if a default layout does not exist, it sets up default values
-void InitPadLayout(TouchControlConfig *config, DeviceOrientation orientation, float xres, float yres, float globalScale = 1.45f);  // Pegazik: większe przyciski (było 1.15)
+// Pegazik: wielkość przycisków dotykowych wybrana w Pegaziku (zwykły PPSSPP: 1.15)
+float PegazikTouchScale();
+void InitPadLayout(TouchControlConfig *config, DeviceOrientation orientation, float xres, float yres, float globalScale = PegazikTouchScale());
 // Lets the controls use the full width when the side insets don't reach down to them.
 ViewLayoutMode TouchControlsLayoutMode();
 UI::ViewGroup *CreatePadLayout(const TouchControlConfig &config, float xres, float yres, bool *pause, ControlMapper *controlMapper);
