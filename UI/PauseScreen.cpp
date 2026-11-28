@@ -766,7 +766,9 @@ void GamePauseScreen::CreateViews() {
 	}
 
 	ChoiceGroup *mainGroup = rightColumnItems->Add(new ChoiceGroup());
-	if (g_paramSFO.IsValid() && g_Config.HasGameConfig(g_paramSFO.GetDiscID())) {
+	if (g_Config.bPauseMenuExitsEmulator) {
+		// Pegazik: ustawienia PPSSPP zmienia się w menu Pegazika (Ustawienia → PSP), nie w trakcie gry
+	} else if (g_paramSFO.IsValid() && g_Config.HasGameConfig(g_paramSFO.GetDiscID())) {
 		mainGroup->Add(new Choice(pa->T("Game Settings"), ImageID("I_GEAR")))->OnClick.Handle(this, &GamePauseScreen::OnGameSettings);
 		auto pa = GetI18NCategory(I18NCat::PAUSE);
 		if (g_Config.HasGameConfig(g_paramSFO.GetValueString("DISC_ID"))) {

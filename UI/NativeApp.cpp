@@ -140,6 +140,7 @@
 #include "UI/Background.h"
 #include "UI/BackgroundAudio.h"
 #include "UI/ControlMappingScreen.h"
+#include "UI/TouchControlLayoutScreen.h"
 #include "UI/VisualMappingScreen.h"
 #include "UI/GamePacker.h"
 #include "UI/DevScreens.h"
@@ -639,6 +640,10 @@ static void ClearFailedGPUBackends() {
 	File::Delete(failedBackendsFile);
 }
 
+// Pegazik: PPSSPP otwarty tylko po to, żeby zmienić jedną rzecz (skrót z menu Pegazika) – po powrocie do
+// głównego ekranu PPSSPP zamykamy go i wracamy do Pegazika.
+bool g_pegazikExitOnMainScreen = false;
+
 void NativeInit(int argc, const char *argv[], const CommandLineOptions &cmdLineOptions, const char *savegame_dir, const char *external_dir, const char *cache_dir) {
 	net::Init();  // This needs to happen before we load the config. So on Windows we also run it in Main. It's fine to call multiple times.
 
@@ -1000,6 +1005,16 @@ void NativeInit(int argc, const char *argv[], const CommandLineOptions &cmdLineO
 		} else if (equals(cmdLineOptions.startScreen.value(), "driver")) {
 			g_screenManager->switchScreen(new MainScreen());
 			g_screenManager->push(new DriverManagerScreen(Path()));
+		} else if (equals(cmdLineOptions.startScreen.value(), "touchlayout")) {
+			// Pegazik: skrót z menu Pegazika – układanie przycisków na ekranie; po zamknięciu wraca do Pegazika
+			g_screenManager->switchScreen(new MainScreen());
+			g_screenManager->push(new TouchControlLayoutScreen(Path()));
+			g_pegazikExitOnMainScreen = true;
+		} else if (equals(cmdLineOptions.startScreen.value(), "controls")) {
+			// Pegazik: przypisywanie przycisków pada
+			g_screenManager->switchScreen(new MainScreen());
+			g_screenManager->push(new ControlMappingScreen(Path()));
+			g_pegazikExitOnMainScreen = true;
 		} else if (equals(cmdLineOptions.startScreen.value(), "visualmapping")) {
 			g_screenManager->switchScreen(new MainScreen());
 			g_screenManager->push(new VisualMappingScreen(Path()));

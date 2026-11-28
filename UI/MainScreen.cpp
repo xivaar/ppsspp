@@ -711,9 +711,17 @@ void MainScreen::sendMessage(UIMessage message, const char *value) {
 	}
 }
 
+extern bool g_pegazikExitOnMainScreen;
+
 void MainScreen::update() {
 	UIScreen::update();
 	UpdateUIState(UISTATE_MENU);
+
+	if (g_pegazikExitOnMainScreen && screenManager()->topScreen() == this) {
+		g_pegazikExitOnMainScreen = false;
+		System_ExitApp();
+		return;
+	}
 
 	if (packGeneration_ != GamePacker::Generation()) {
 		// A pack finished: a new file, and maybe the original gone.
