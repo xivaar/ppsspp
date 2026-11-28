@@ -578,7 +578,8 @@ void GamePauseScreen::CreateViews() {
 		} else {
 			title = g_paramSFO.GetValueString("TITLE");
 		}
-		TopBar *topBar = new TopBar(*screenManager()->getUIContext(), TopBarFlags::ContextMenuButton, title, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT, Margins(12, 12, 12, 0)));
+		// Pegazik: bez menu ⋮ (reset, narzędzia programisty, zgłoszenia) – w menu pauzy zostają tylko zapisy
+		TopBar *topBar = new TopBar(*screenManager()->getUIContext(), g_Config.bPauseMenuExitsEmulator ? TopBarFlags::Default : TopBarFlags::ContextMenuButton, title, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT, Margins(12, 12, 12, 0)));
 		root_->Add(topBar);
 
 		topBar->OnContextMenuClick.Add([this, portrait](UI::EventParams &e) {
@@ -783,22 +784,24 @@ void GamePauseScreen::CreateViews() {
 		createGameConfig->SetEnabled(!bootPending_);
 	}
 
-	if (g_Config.bAchievementsEnable && Achievements::HasAchievementsOrLeaderboards()) {
+	// Pegazik: w menu pauzy tylko zapisy stanu, „Kontynuuj”, „Wyjdź” (i zmiana płyty UMD w grach na kilku płytach)
+	const bool pegazikMinimal = g_Config.bPauseMenuExitsEmulator;
+	if (!pegazikMinimal && g_Config.bAchievementsEnable && Achievements::HasAchievementsOrLeaderboards()) {
 		mainGroup->Add(new Choice(ac->T("Achievements"), ImageID("I_ACHIEVEMENT")))->OnClick.Add([this](UI::EventParams &e) {
 			screenManager()->push(new RetroAchievementsListScreen(gamePath_));
 		});
 	}
 
-	mainGroup->Add(new Choice(gr->T("Display layout & effects"), ImageID("I_DISPLAY")))->OnClick.Add([this](UI::EventParams &) -> void {
+	if (!pegazikMinimal) mainGroup->Add(new Choice(gr->T("Display layout & effects"), ImageID("I_DISPLAY")))->OnClick.Add([this](UI::EventParams &) -> void {
 		screenManager()->push(new DisplayLayoutScreen(gamePath_));
 	});
-	if (g_Config.bShowTouchControls) {
+	if (!pegazikMinimal && g_Config.bShowTouchControls) {
 		mainGroup->Add(new Choice(co->T("Edit touch control layout"), ImageID("I_CONTROLLER")))->OnClick.Add([this](UI::EventParams &) -> void {
 			screenManager()->push(new TouchControlLayoutScreen(gamePath_));
 		});
 	}
 
-	if (g_Config.bEnableCheats && PSP_CoreParameter().fileType != IdentifiedFileType::PPSSPP_GE_DUMP) {
+	if (!pegazikMinimal && g_Config.bEnableCheats && PSP_CoreParameter().fileType != IdentifiedFileType::PPSSPP_GE_DUMP) {
 		mainGroup->Add(new Choice(pa->T("Cheats"), ImageID("I_CHEAT")))->OnClick.Add([this](UI::EventParams &e) {
 			screenManager()->push(new CwCheatScreen(gamePath_));
 		});
@@ -806,8 +809,11 @@ void GamePauseScreen::CreateViews() {
 
 	// TODO, also might be nice to show overall compat rating here?
 	// Based on their platform or even cpu/gpu/config.  Would add an API for it.
-	if (!portrait) {
+	if (!portrait && !pegazikMinimal) {
 		AddExtraOptions(mainGroup);
+	}
+	if (mainGroup->GetNumSubviews() == 0) {
+		mainGroup->SetVisibility(V_GONE);
 	}
 	Choice *exit;
 	if (g_Config.bPauseMenuExitsEmulator) {
@@ -836,7 +842,11 @@ void GamePauseScreen::CreateViews() {
 	exit->OnClick.Handle(this, &GamePauseScreen::OnExit);
 	exit->SetEnabled(!bootPending_);
 
-	if (middleColumn) {
+	if (middleColumn && pegazikMinimal) {
+		// Pegazik: bez przycisków bocznych (gra w tle, informacje, obrót, ⋮)
+		middleColumn->SetVisibility(V_GONE);
+		playButton_ = nullptr;
+	} else if (middleColumn) {
 		middleColumn->SetSpacing(12.0f);
 		playButton_ = middleColumn->Add(new Choice(g_Config.bRunBehindPauseMenu ? ImageID("I_PAUSE_LINE") : ImageID("I_PLAY_LINE"), new LinearLayoutParams(64, 64)));
 		playButton_->OnClick.Add([this](UI::EventParams &e) {
