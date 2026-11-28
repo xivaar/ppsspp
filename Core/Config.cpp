@@ -360,6 +360,7 @@ static constexpr ConfigSetting generalSettings[] = {
 	ConfigSetting("PegazikTouchLayout", SETTING(g_Config, iPegazikTouchLayout), 0, CfgFlag::DEFAULT),
 	ConfigSetting("PegazikTouchScale", SETTING(g_Config, fPegazikTouchScale), 1.45f, CfgFlag::DEFAULT),
 	ConfigSetting("PegazikNet", SETTING(g_Config, iPegazikNet), 0, CfgFlag::DEFAULT),
+	ConfigSetting("PegazikCfgSeq", SETTING(g_Config, iPegazikCfgSeq), 0, CfgFlag::DEFAULT),
 	ConfigSetting("CheckForNewVersion", SETTING(g_Config, bCheckForNewVersion), true, CfgFlag::DEFAULT)
 		.Label(I18NCat::SYSTEM, "VersionCheck", "Check for new versions of PPSSPP").OnChanged(&OnCheckForNewVersionChanged),
 #if PPSSPP_PLATFORM(WINDOWS) && PPSSPP_ARCH(X86)
@@ -2007,6 +2008,42 @@ void Config::Load(const char *iniFileName, const char *controllerIniFilename) {
 			if (v >= 0.8f && v <= 3.0f) wantScale = v;
 		}
 	}
+	// Pegazik: ustawienia PPSSPP zmienione w menu Pegazika (plik pegazik_ppsspp.txt: seq=N i wiersze Sekcja.Klucz=wartość).
+	// Stosujemy je raz – gdy numer paczki jest nowszy niż ostatnio zastosowany – żeby późniejsze zmiany w menu
+	// samego PPSSPP nie były nadpisywane przy każdym starcie.
+	{
+		std::string txt;
+		const Path cfgFile = internalDataDirectory / "pegazik_ppsspp.txt";
+		if (File::Exists(cfgFile)) File::ReadTextFileToString(cfgFile, &txt);
+		int seq = 0;
+		IniFile pegIni;
+		size_t pos = 0;
+		while (pos < txt.size()) {
+			size_t e = txt.find('\n', pos);
+			if (e == std::string::npos) e = txt.size();
+			std::string line = txt.substr(pos, e - pos);
+			pos = e + 1;
+			if (!line.empty() && line.back() == '\r') line.pop_back();
+			const size_t eq = line.find('=');
+			if (eq == std::string::npos) continue;
+			const std::string k = line.substr(0, eq), v = line.substr(eq + 1);
+			if (k == "seq") { seq = atoi(v.c_str()); continue; }
+			const size_t dot = k.rfind('.');
+			if (dot == std::string::npos) continue;
+			pegIni.GetOrCreateSection(k.substr(0, dot))->Set(k.substr(dot + 1), v);
+		}
+		if (seq > iPegazikCfgSeq) {
+			INFO_LOG(Log::Config, "Pegazik: applying settings package %d", seq);
+			for (const ConfigSectionMeta &meta : g_sectionMeta) {
+				Section *section = pegIni.GetSection(meta.section);
+				if (!section) continue;
+				for (size_t j = 0; j < meta.settingsCount; j++)
+					meta.settings[j].ReadFromIniSection(meta.configBlock, section, false);
+			}
+			iPegazikCfgSeq = seq;
+		}
+	}
+
 	// Pegazik: gra we dwóch (tryb ad hoc). Plik pegazik_net.txt zapisuje aplikacja przed startem gry:
 	// mode=host – ten telefon uruchamia wbudowany serwer, mode=join – łączy się z serwerem pod adresem server=.
 	// Pusty plik po grze we dwóch przywraca zwykłe ustawienia (sieć wyłączona, domyślny serwer).

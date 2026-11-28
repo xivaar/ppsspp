@@ -253,7 +253,8 @@ public:
 	bool bCheckForNewVersion;
 	int iPegazikTouchLayout = 0;  // Pegazik: wersja układu przycisków dotykowych
 	float fPegazikTouchScale = 1.45f;  // Pegazik: wielkość przycisków (z pliku pegazik_touch.txt)
-	int iPegazikNet = 0;  // Pegazik: 1 = sieć ustawiona przez „Gra we dwóch” (do przywrócenia po grze)
+	int iPegazikNet = 0;
+	int iPegazikCfgSeq = 0;  // Pegazik: numer ostatnio zastosowanej paczki ustawień z menu Pegazika  // Pegazik: 1 = sieć ustawiona przez „Gra we dwóch” (do przywrócenia po grze)
 	bool bWow64WarningDismissed;
 	bool bForceLagSync;
 	bool bFuncReplacements;
