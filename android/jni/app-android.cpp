@@ -1590,6 +1590,9 @@ extern "C" void JNICALL Java_org_ppsspp_ppsspp_NativeApp_sendMessageFromJava(JNI
 			INFO_LOG(Log::System, "shortcutParam: Nothing to boot in there, ignoring (options only apply at startup)");
 			return;
 		}
+		// Pegazik: PPSSPP mógł zostać wcześniej otwarty bez gry (menu, układ przycisków) – tryb „po wyjściu z gry
+		// wróć do Pegazika” (krótsze menu pauzy) ustawiamy przy każdym uruchomieniu gry z Pegazika
+		g_Config.bPauseMenuExitsEmulator = options.pauseMenuExit.value_or(false);
 		std::string bootFilename = options.bootFilenames[0];
 		// NOTE: The parameter can be a file:// URL, which we need to take care of here. Similar to in NativeApp.cpp, search for file://
 		if (startsWith(bootFilename, "file:///")) {
