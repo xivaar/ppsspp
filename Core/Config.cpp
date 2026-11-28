@@ -362,6 +362,7 @@ static constexpr ConfigSetting generalSettings[] = {
 	ConfigSetting("PegazikNet", SETTING(g_Config, iPegazikNet), 0, CfgFlag::DEFAULT),
 	ConfigSetting("PegazikCfgSeq", SETTING(g_Config, iPegazikCfgSeq), 0, CfgFlag::DEFAULT),
 	ConfigSetting("PegazikLang", SETTING(g_Config, iPegazikLang), 0, CfgFlag::DEFAULT),
+	ConfigSetting("PegazikTheme", SETTING(g_Config, iPegazikTheme), 0, CfgFlag::DEFAULT),
 	ConfigSetting("CheckForNewVersion", SETTING(g_Config, bCheckForNewVersion), true, CfgFlag::DEFAULT)
 		.Label(I18NCat::SYSTEM, "VersionCheck", "Check for new versions of PPSSPP").OnChanged(&OnCheckForNewVersionChanged),
 #if PPSSPP_PLATFORM(WINDOWS) && PPSSPP_ARCH(X86)
@@ -2013,6 +2014,12 @@ void Config::Load(const char *iniFileName, const char *controllerIniFilename) {
 	if (iPegazikLang < 1) {
 		sLanguageIni = "pl_PL";
 		iPegazikLang = 1;
+	}
+	// Pegazik: kolory jak w Pegaziku (motyw assets/themes/pegazik.ini) i jednolite tło bez animowanych fal
+	if (iPegazikTheme < 1) {
+		sThemeName = "Pegazik";
+		iBackgroundAnimation = 0;
+		iPegazikTheme = 1;
 	}
 
 	// Pegazik: ustawienia PPSSPP zmienione w menu Pegazika (plik pegazik_ppsspp.txt: seq=N i wiersze Sekcja.Klucz=wartość).

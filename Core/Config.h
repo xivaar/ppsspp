@@ -255,7 +255,8 @@ public:
 	float fPegazikTouchScale = 1.45f;  // Pegazik: wielkość przycisków (z pliku pegazik_touch.txt)
 	int iPegazikNet = 0;
 	int iPegazikCfgSeq = 0;
-	int iPegazikLang = 0;  // Pegazik: 1 = menu PPSSPP przełączone na polski (raz, potem decyduje użytkownik)  // Pegazik: numer ostatnio zastosowanej paczki ustawień z menu Pegazika  // Pegazik: 1 = sieć ustawiona przez „Gra we dwóch” (do przywrócenia po grze)
+	int iPegazikLang = 0;
+	int iPegazikTheme = 0;  // Pegazik: 1 = kolory Pegazika ustawione (raz)  // Pegazik: 1 = menu PPSSPP przełączone na polski (raz, potem decyduje użytkownik)  // Pegazik: numer ostatnio zastosowanej paczki ustawień z menu Pegazika  // Pegazik: 1 = sieć ustawiona przez „Gra we dwóch” (do przywrócenia po grze)
 	bool bWow64WarningDismissed;
 	bool bForceLagSync;
 	bool bFuncReplacements;
