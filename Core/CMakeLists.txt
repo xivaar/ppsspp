@@ -283,6 +283,8 @@ add_library(Core STATIC
 	ConfigSettings.cpp
 	ConfigSettings.h
 	ConfigValues.h
+	PegazikConfig.cpp
+	PegazikConfig.h
 	ControlMapper.cpp
 	ControlMapper.h
 	Core.cpp

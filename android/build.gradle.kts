@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
 	id("com.android.application")
 	id("com.google.protobuf")
@@ -98,10 +100,14 @@ android {
 		// Pegazik: wspólne APK z emulatorem w WebView, podpisane kluczem Pegazika
 		create("pegazik") {
 			val dir = (project.findProperty("PEGAZIK_DIR") as String?) ?: "/home/claude/pegazik"
+			// hasło trzymamy poza repozytorium: $dir/keystore/signing.properties (storePassword, keyAlias, keyPassword)
+			val sp = Properties()
+			val spFile = file("$dir/keystore/signing.properties")
+			if (spFile.exists()) spFile.inputStream().use { sp.load(it) }
 			storeFile = file("$dir/keystore/pegazik.jks")
-			storePassword = "pegazik123"
-			keyAlias = "pegazik"
-			keyPassword = "pegazik123"
+			storePassword = sp.getProperty("storePassword") ?: (System.getenv("PEGAZIK_KEY_PASSWORD") ?: "")
+			keyAlias = sp.getProperty("keyAlias") ?: "pegazik"
+			keyPassword = sp.getProperty("keyPassword") ?: (System.getenv("PEGAZIK_KEY_PASSWORD") ?: "")
 		}
 		if (project.hasProperty("RELEASE_STORE_FILE")) {
 			create("release") {

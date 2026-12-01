@@ -251,12 +251,14 @@ public:
 	// Run homebrew's Media Engine code (Core/MIPS/MeCore.h). Global for now, in developer settings.
 	bool bEmulateMediaEngine;
 	bool bCheckForNewVersion;
-	int iPegazikTouchLayout = 0;  // Pegazik: wersja układu przycisków dotykowych
-	float fPegazikTouchScale = 1.45f;  // Pegazik: wielkość przycisków (z pliku pegazik_touch.txt)
-	int iPegazikNet = 0;
-	int iPegazikCfgSeq = 0;
-	int iPegazikLang = 0;
-	int iPegazikTheme = 0;  // Pegazik: 1 = kolory Pegazika ustawione (raz)  // Pegazik: 1 = menu PPSSPP przełączone na polski (raz, potem decyduje użytkownik)  // Pegazik: numer ostatnio zastosowanej paczki ustawień z menu Pegazika  // Pegazik: 1 = sieć ustawiona przez „Gra we dwóch” (do przywrócenia po grze)
+	// Pegazik (Core/PegazikConfig.cpp)
+	int iPegazikTouchLayout = 0;       // 1 = układ przycisków przeliczony dla fPegazikTouchScale
+	float fPegazikTouchScale = 1.45f;  // wielkość przycisków (pegazik_touch.txt)
+	int iPegazikNet = 0;               // 1 = sieć ustawiona przez „Gra we dwóch” (do przywrócenia po grze)
+	int iPegazikCfgSeq = 0;            // numer ostatnio zastosowanej paczki ustawień z menu Pegazika
+	int iPegazikLang = 0;              // 1 = menu przełączone na polski (raz, potem decyduje użytkownik)
+	int iPegazikTheme = 0;             // 1 = kolory Pegazika ustawione (raz)
+	int iPegazikDefaults = 0;          // wersja jednorazowych ustawień domyślnych (aktualizacje, osiągnięcia, raporty)
 	bool bWow64WarningDismissed;
 	bool bForceLagSync;
 	bool bFuncReplacements;

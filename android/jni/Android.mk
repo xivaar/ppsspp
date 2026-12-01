@@ -688,6 +688,7 @@ EXEC_AND_LIB_FILES := \
   $(SRC)/Core/Compatibility.cpp \
   $(SRC)/Core/CmdLine.cpp \
   $(SRC)/Core/Config.cpp \
+  $(SRC)/Core/PegazikConfig.cpp \
   $(SRC)/Core/ConfigSettings.cpp \
   $(SRC)/Core/CoreTiming.cpp \
   $(SRC)/Core/CwCheat.cpp \

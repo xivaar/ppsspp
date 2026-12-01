@@ -16,7 +16,6 @@
 // https://github.com/hrydgard/ppsspp and http://www.ppsspp.org/.
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <ctime>
@@ -54,6 +53,7 @@
 #include "Core/Config.h"
 #include "Core/ConfigSettings.h"
 #include "Core/ConfigValues.h"
+#include "Core/PegazikConfig.h"
 #include "Core/KeyMap.h"
 #include "Core/Reporting.h"
 #include "Core/HLE/sceUsbCam.h"
@@ -363,6 +363,7 @@ static constexpr ConfigSetting generalSettings[] = {
 	ConfigSetting("PegazikCfgSeq", SETTING(g_Config, iPegazikCfgSeq), 0, CfgFlag::DEFAULT),
 	ConfigSetting("PegazikLang", SETTING(g_Config, iPegazikLang), 0, CfgFlag::DEFAULT),
 	ConfigSetting("PegazikTheme", SETTING(g_Config, iPegazikTheme), 0, CfgFlag::DEFAULT),
+	ConfigSetting("PegazikDefaults", SETTING(g_Config, iPegazikDefaults), 0, CfgFlag::DEFAULT),
 	ConfigSetting("CheckForNewVersion", SETTING(g_Config, bCheckForNewVersion), true, CfgFlag::DEFAULT)
 		.Label(I18NCat::SYSTEM, "VersionCheck", "Check for new versions of PPSSPP").OnChanged(&OnCheckForNewVersionChanged),
 #if PPSSPP_PLATFORM(WINDOWS) && PPSSPP_ARCH(X86)
@@ -1218,8 +1219,8 @@ static bool DefaultShowTouchControls() {
 	}
 }
 
-static constexpr float defaultControlScale = 1.45f;  // Pegazik: większe przyciski dotykowe (było 1.15)
-static constexpr float pegazikActionSpacing = 1.3f, pegazikDpadSpacing = 1.25f;
+static constexpr float defaultControlScale = Pegazik::kTouchScale;  // Pegazik: większe przyciski (w PPSSPP 1.15)
+static constexpr float pegazikActionSpacing = Pegazik::kActionSpacing, pegazikDpadSpacing = Pegazik::kDpadSpacing;
 static constexpr ConfigTouchPos defaultTouchPosShow = { -1.0f, -1.0f, defaultControlScale, true };
 static constexpr ConfigTouchPos defaultTouchPosHide = { -1.0f, -1.0f, defaultControlScale, false };
 
@@ -1676,6 +1677,16 @@ ConfigBlock *GetConfigBlockForSection(std::string_view sectionName) {
 
 const size_t numSections = ARRAY_SIZE(g_sectionMeta);
 
+// Pegazik: wczytuje ustawienia z dodatkowego pliku INI (paczka z menu Pegazika, Core/PegazikConfig.cpp).
+void ConfigApplyIniSections(IniFile &ini) {
+	for (const ConfigSectionMeta &meta : g_sectionMeta) {
+		Section *section = ini.GetSection(meta.section);
+		if (!section) continue;
+		for (size_t j = 0; j < meta.settingsCount; j++)
+			meta.settings[j].ReadFromIniSection(meta.configBlock, section, false);
+	}
+}
+
 std::map<const void *, ConfigSettingRef> &Config::getPtrLUT() {
 	static std::map<const void *, ConfigSettingRef> lut;
 	return lut;
@@ -1999,106 +2010,7 @@ void Config::Load(const char *iniFileName, const char *controllerIniFilename) {
 
 	PostLoadCleanup();
 
-	// Pegazik: wielkość przycisków z ustawień Pegazika (plik pegazik_touch.txt zapisuje aplikacja przed startem gry).
-	// Przy zmianie – i jednorazowo przy starym ppsspp.ini – układ przycisków liczy się od nowa.
-	float wantScale = defaultControlScale;
-	{
-		std::string txt;
-		const Path touchFile = internalDataDirectory / "pegazik_touch.txt";
-		if (File::Exists(touchFile) && File::ReadTextFileToString(touchFile, &txt)) {
-			const float v = (float)atof(txt.c_str());
-			if (v >= 0.8f && v <= 3.0f) wantScale = v;
-		}
-	}
-	// Pegazik: menu PPSSPP po polsku (jednorazowo – później można zmienić w ustawieniach PPSSPP)
-	if (iPegazikLang < 1) {
-		sLanguageIni = "pl_PL";
-		iPegazikLang = 1;
-	}
-	// Pegazik: kolory jak w Pegaziku (motyw assets/themes/pegazik.ini) i jednolite tło bez animowanych fal
-	if (iPegazikTheme < 1) {
-		sThemeName = "Pegazik";
-		iBackgroundAnimation = 0;
-		iPegazikTheme = 1;
-	}
-
-	// Pegazik: ustawienia PPSSPP zmienione w menu Pegazika (plik pegazik_ppsspp.txt: seq=N i wiersze Sekcja.Klucz=wartość).
-	// Stosujemy je raz – gdy numer paczki jest nowszy niż ostatnio zastosowany – żeby późniejsze zmiany w menu
-	// samego PPSSPP nie były nadpisywane przy każdym starcie.
-	{
-		std::string txt;
-		const Path cfgFile = internalDataDirectory / "pegazik_ppsspp.txt";
-		if (File::Exists(cfgFile)) File::ReadTextFileToString(cfgFile, &txt);
-		int seq = 0;
-		IniFile pegIni;
-		size_t pos = 0;
-		while (pos < txt.size()) {
-			size_t e = txt.find('\n', pos);
-			if (e == std::string::npos) e = txt.size();
-			std::string line = txt.substr(pos, e - pos);
-			pos = e + 1;
-			if (!line.empty() && line.back() == '\r') line.pop_back();
-			const size_t eq = line.find('=');
-			if (eq == std::string::npos) continue;
-			const std::string k = line.substr(0, eq), v = line.substr(eq + 1);
-			if (k == "seq") { seq = atoi(v.c_str()); continue; }
-			const size_t dot = k.rfind('.');
-			if (dot == std::string::npos) continue;
-			pegIni.GetOrCreateSection(k.substr(0, dot))->Set(k.substr(dot + 1), v);
-		}
-		if (seq > iPegazikCfgSeq) {
-			INFO_LOG(Log::Config, "Pegazik: applying settings package %d", seq);
-			for (const ConfigSectionMeta &meta : g_sectionMeta) {
-				Section *section = pegIni.GetSection(meta.section);
-				if (!section) continue;
-				for (size_t j = 0; j < meta.settingsCount; j++)
-					meta.settings[j].ReadFromIniSection(meta.configBlock, section, false);
-			}
-			iPegazikCfgSeq = seq;
-		}
-	}
-
-	// Pegazik: gra we dwóch (tryb ad hoc). Plik pegazik_net.txt zapisuje aplikacja przed startem gry:
-	// mode=host – ten telefon uruchamia wbudowany serwer, mode=join – łączy się z serwerem pod adresem server=.
-	// Pusty plik po grze we dwóch przywraca zwykłe ustawienia (sieć wyłączona, domyślny serwer).
-	{
-		std::string txt, mode, server, nick;
-		const Path netFile = internalDataDirectory / "pegazik_net.txt";
-		if (File::Exists(netFile)) File::ReadTextFileToString(netFile, &txt);
-		size_t pos = 0;
-		while (pos < txt.size()) {
-			size_t e = txt.find('\n', pos);
-			if (e == std::string::npos) e = txt.size();
-			const std::string line = txt.substr(pos, e - pos);
-			pos = e + 1;
-			const size_t eq = line.find('=');
-			if (eq == std::string::npos) continue;
-			const std::string k = line.substr(0, eq), v = line.substr(eq + 1);
-			if (k == "mode") mode = v; else if (k == "server") server = v; else if (k == "nick") nick = v;
-		}
-		if (mode == "host" || (mode == "join" && !server.empty())) {
-			INFO_LOG(Log::Config, "Pegazik: ad hoc %s, server '%s'", mode.c_str(), server.c_str());
-			bEnableWlan = true;
-			bEnableAdhocServer = mode == "host";
-			bAdhocUseUdp = false;  // wbudowany serwer działa tylko przez TCP
-			sProAdhocServer = mode == "host" ? "127.0.0.1" : server;
-			if (!nick.empty()) sNickName = nick;
-			iPegazikNet = 1;
-		} else if (iPegazikNet == 1) {
-			INFO_LOG(Log::Config, "Pegazik: ad hoc off, restoring network settings");
-			bEnableWlan = false;
-			bEnableAdhocServer = false;
-			sProAdhocServer = DefaultProAdhocServer();
-			iPegazikNet = 0;
-		}
-	}
-	if (iPegazikTouchLayout < 1 || fabsf(wantScale - fPegazikTouchScale) > 0.01f) {
-		INFO_LOG(Log::Config, "Pegazik: touch control scale %.2f -> %.2f, resetting layout", fPegazikTouchScale, wantScale);
-		fPegazikTouchScale = wantScale;
-		touchControlsLandscape.ResetLayout();
-		touchControlsPortrait.ResetLayout();
-		iPegazikTouchLayout = 1;
-	}
+	Pegazik::AfterConfigLoad(*this, internalDataDirectory);  // Pegazik: Core/PegazikConfig.cpp
 
 	INFO_LOG(Log::Config, "Config loaded: '%s' (%0.1f ms)", iniFilename_.c_str(), (time_now_d() - startTime) * 1000.0);
 }
